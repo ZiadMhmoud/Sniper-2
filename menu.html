@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#060910">
+<title>قنّاص السطوح</title>
+</head>
+<body class="on-splash">
+<div id="scene"></div>
+
+<div id="stage">
+  <main id="splash" class="screen active">
+    <svg class="reticle" viewBox="0 0 844 390" aria-hidden="true"><circle cx="422" cy="150" r="140"/><circle cx="422" cy="150" r="90"/><path d="M422 6V100M422 200V294M278 150H372M472 150H566"/></svg>
+    <div class="splash-in">
+      <div class="kicker"><span></span>لعبة قنص<span></span></div>
+      <h1 class="logo">قنّاص السطوح</h1>
+      <div class="diamond" aria-hidden="true"><span></span><i></i><span></span></div>
+      <div class="seg"><div id="load"></div></div>
+      <p class="tip">نصيحة: كتم النفس بيثبّت السلاح 3 ثواني</p>
+      <button id="tap" class="tap" hidden>اضغط للبدء</button>
+    </div>
+    <span class="ver">v0.1</span>
+  </main>
+
+  <main id="login" class="screen">
+    <section class="glass login" aria-label="تسجيل الدخول">
+      <div class="tabs">
+        <button class="tab on" data-mode="login" type="button">دخول</button>
+        <button class="tab" data-mode="signup" type="button">حساب جديد</button>
+      </div>
+      <form id="form" novalidate>
+        <input id="user" aria-label="اسم المستخدم" placeholder="اسم المستخدم" autocomplete="username" maxlength="16">
+        <input id="pass" aria-label="كلمة السر" type="password" placeholder="كلمة السر" autocomplete="current-password">
+        <p id="err" class="err" role="alert"></p>
+        <button id="submit" class="p" style="height:48px">دخول</button>
+      </form>
+    </section>
+    <div class="login-hero">
+      <h2 class="logo sm">قنّاص السطوح</h2>
+      <div class="hero login-img" role="img" aria-label="القنّاص"></div>
+    </div>
+  </main>
+
+  <main id="home" class="screen">
+    <header class="top">
+      <div class="who">
+        <div class="hex" aria-hidden="true"><div><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#efe6d4" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg></div></div>
+        <div class="who-t">
+          <div class="who-n"><b id="name"></b><span id="lvl"></span></div>
+          <div class="xp"><div class="xpbar"><i id="xpfill"></i></div><span id="xptext"></span></div>
+        </div>
+      </div>
+      <div class="right">
+        <div class="coins"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#e3b361" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="#e3b361"/></svg><b class="coinval">0</b></div>
+        <div class="menuwrap">
+          <button id="gear" class="sq" aria-label="القايمة" aria-haspopup="true"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#efe6d4" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
+          <div id="dd" class="dd" hidden><button id="logout" type="button">تسجيل خروج</button></div>
+        </div>
+      </div>
+    </header>
+    <div class="row">
+      <nav class="nav" aria-label="القايمة">
+        <button class="n" data-go="char">الشخصية</button>
+        <button class="n" data-go="weapon">السلاح</button>
+        <button class="n" data-soon>المتجر<small>قريباً</small></button>
+      </nav>
+      <div class="hero home-img" role="img" aria-label="القنّاص"></div>
+      <div class="playcol">
+        <p class="rule">اللي يكسب 3 جولات الأول يكسب الماتش</p>
+        <label class="difficulty" for="botDifficulty"><span>صعوبة البوت</span><select id="botDifficulty"><option value="easy">سهل</option><option value="medium" selected>متوسط</option><option value="pro">محترف</option></select></label>
+        <a id="play" class="p big" href="./index.html">العب ضد البوت</a>
+        <a id="online" class="s" href="./index.html?online">أونلاين 1 ضد 1<small>محتاج السيرفر شغال</small></a>
+      </div>
+    </div>
+  </main>
+
+  <main id="char" class="screen">
+    <header class="top">
+      <div class="ttl"><button class="sq" data-back aria-label="رجوع"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#efe6d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><h1>الشخصية واللبس</h1></div>
+      <div class="coins"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#e3b361" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="#e3b361"/></svg><b class="coinval">0</b></div>
+    </header>
+    <div class="two">
+      <section class="pane" aria-label="القايمة">
+        <div class="tabs"><button class="tab on" data-tab="char" type="button">الشخصية</button><button class="tab" data-tab="outfit" type="button">اللبس</button></div>
+        <div id="cgrid" class="grid3"></div>
+        <button id="cact" class="p" style="height:46px"></button>
+      </section>
+      <div class="hero preview" role="img" aria-label="معاينة القنّاص"></div>
+    </div>
+  </main>
+
+  <main id="weapon" class="screen">
+    <header class="top">
+      <div class="ttl"><button class="sq" data-back aria-label="رجوع"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#efe6d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><h1>السلاح</h1></div>
+      <div class="coins"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#e3b361" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="#e3b361"/></svg><b class="coinval">0</b></div>
+    </header>
+    <div class="two">
+      <section id="glist" class="guns" aria-label="الأسلحة"></section>
+      <section class="detail" aria-label="التفاصيل">
+        <div id="gimg" class="gunimg"></div>
+        <div id="gstats" class="stats"></div>
+        <p class="note">كل الأسلحة متوازنة: اللي بتكسبه في حاجة بتخسره في التانية. الفرق في الإحساس مش في القوة.</p>
+        <button id="gact" class="p" style="height:46px"></button>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="toast" role="status"></div>
+<div id="rotate"><div>↻</div><p>لف الموبايل بالعرض</p></div>
+<script type="module" src="./menu.js"></script>
+</body>
+</html>

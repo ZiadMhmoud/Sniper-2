@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصميم القنّاص 3D</title>
+<style>
+  body{margin:0;overflow:hidden;background:#e8b877;font-family:sans-serif}
+  p{position:absolute;top:8px;right:12px;margin:0;color:#2a1c10}
+  canvas{display:block;touch-action:none}
+</style>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<p>اسحب للّف، وعجلة الماوس للتقريب</p>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const mat = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: .85 });
+const jacket = mat(0x34414d), pants = mat(0x4a4032), skin = mat(0xb9825a), boot = mat(0x1f1a16),
+      scarf = mat(0x8a2f28), metal = mat(0x22252a),
+      wood = mat(0xa8481c), leather = mat(0x4a2c1c), steel = mat(0x8c8f8a),
+      glass = new THREE.MeshStandardMaterial({ color: 0x66ccff, emissive: 0x225577 });
+
+// SVD Dragunov, built along +Z
+function buildRifle() {
+  const g = new THREE.Group(), x = -.09;
+  const add = (geo, m, y, z, dx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x + dx, y, z); g.add(o); return o; };
+  const box = (w, h, d, m, y, z, dx) => add(new THREE.BoxGeometry(w, h, d), m, y, z, dx);
+  const tube = (r1, r2, len, m, y, z) => { const o = add(new THREE.CylinderGeometry(r2, r1, len, 8), m, y, z); o.rotation.x = Math.PI / 2; return o; };
+  // skeleton stock: side profile as (z, y) with the thumb hole cut out
+  const path = (p, pts) => { p.moveTo(...pts[0]); pts.slice(1).forEach(q => p.lineTo(...q)); return p; };
+  const profile = path(new THREE.Shape(), [[-.08,1.0],[-.08,1.13],[.02,1.148],[.14,1.135],[.25,1.148],[.25,1.09],[.235,1.0],[.195,.995],[.175,1.055],[.11,1.035]]);
+  profile.holes.push(path(new THREE.Path(), [[-.035,1.04],[-.035,1.105],[.14,1.108],[.17,1.085],[.10,1.06]]));
+  add(new THREE.ExtrudeGeometry(profile, { depth: .046, bevelEnabled: false }), wood, 0, 0, .023).rotation.y = -Math.PI / 2;
+  box(.052, .135, .015, metal, 1.065, -.087);
+  box(.058, .035, .13, leather, 1.16, .04);
+  // receiver, trigger guard, curved magazine
+  box(.056, .065, .27, metal, 1.12, .385);
+  box(.012, .008, .115, metal, 1.035, .30);
+  box(.04, .075, .085, metal, 1.055, .40);
+  box(.04, .06, .08, metal, .998, .412).rotation.x = -.3;
+  // wooden handguard with vent slots
+  box(.058, .062, .26, wood, 1.108, .65);
+  box(.04, .03, .24, wood, 1.152, .65);
+  for (const dx of [-.03, .03]) for (let i = 0; i < 5; i++) box(.004, .014, .03, metal, 1.108, .555 + i * .047, dx);
+  box(.064, .075, .018, metal, 1.118, .788);
+  // long barrel, front sight, slotted flash hider
+  tube(.015, .013, .46, metal, 1.118, 1.02);
+  tube(.008, .008, .16, metal, 1.15, .87);
+  box(.022, .075, .03, metal, 1.15, 1.21);
+  tube(.022, .022, .11, metal, 1.118, 1.30);
+  for (const dx of [-.022, .022]) box(.004, .01, .07, steel, 1.118, 1.30, dx);
+  // PSO-1 scope on its side mount
+  box(.03, .02, .15, metal, 1.165, .36);
+  box(.018, .045, .07, metal, 1.185, .36);
+  tube(.028, .028, .2, metal, 1.225, .38);
+  tube(.03, .039, .09, metal, 1.225, .52);
+  tube(.04, .03, .07, leather, 1.225, .25);
+  tube(.032, .032, .006, glass, 1.225, .568);
+  box(.03, .035, .045, metal, 1.262, .39);
+  tube(.02, .02, .012, steel, 1.283, .39).rotation.x = 0;
+  const dial = tube(.024, .024, .02, steel, 1.22, .39); dial.rotation.set(0, 0, Math.PI / 2); dial.position.x -= .035;
+  g.traverse(o => { o.castShadow = o.receiveShadow = true; });
+  return g;
+}
+
+function buildSniper() {
+  const g = new THREE.Group();
+  const v = p => new THREE.Vector3(...p);
+  const add = (geo, m, pos) => { const o = new THREE.Mesh(geo, m); o.position.set(...pos); g.add(o); return o; };
+  // tapered limb between two joints
+  const limb = (a, b, r1, r2, m) => {
+    const d = v(b).sub(v(a));
+    const o = add(new THREE.CylinderGeometry(r2, r1, d.length(), 7), m, v(a).addScaledVector(d, .5).toArray());
+    o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    add(new THREE.IcosahedronGeometry(r2, 0), m, b);
+  };
+  const box = (size, m, pos) => add(new THREE.BoxGeometry(...size), m, pos);
+  const tube = (r, len, m, pos) => { const o = add(new THREE.CylinderGeometry(r, r, len, 8), m, pos); o.rotation.x = Math.PI / 2; return o; };
+
+  // front leg (foot on ground, knee up)
+  limb([.12, .55, 0], [.17, .57, .42], .11, .085, pants);
+  limb([.17, .57, .42], [.18, .12, .42], .085, .065, pants);
+  box([.14, .11, .27], boot, [.18, .06, .47]);
+  // back leg (kneeling)
+  limb([-.12, .55, 0], [-.16, .09, .14], .11, .085, pants);
+  limb([-.16, .09, .14], [-.18, .12, -.34], .08, .065, pants);
+  box([.13, .2, .12], boot, [-.18, .11, -.39]);
+  // torso, scarf, head, cap
+  box([.32, .16, .22], pants, [0, .57, 0]);
+  limb([0, .6, 0], [0, 1.03, .08], .17, .21, jacket);
+  box([.5, .14, .2], jacket, [0, 1.02, .08]);
+  add(new THREE.CylinderGeometry(.09, .12, .1, 8), scarf, [-.01, 1.12, .1]);
+  add(new THREE.IcosahedronGeometry(.125, 1), skin, [-.03, 1.25, .12]);
+  add(new THREE.SphereGeometry(.135, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), boot, [-.03, 1.285, .11]);
+  box([.14, .02, .09], boot, [-.04, 1.295, .24]);
+  // arms
+  limb([-.23, 1.03, .08], [-.38, .84, .16], .08, .06, jacket);
+  limb([-.38, .84, .16], [-.13, 1.03, .22], .06, .045, jacket);
+  limb([.23, 1.03, .08], [.17, .73, .4], .08, .06, jacket);
+  limb([.17, .73, .4], [-.05, 1.05, .6], .06, .045, jacket);
+  add(new THREE.IcosahedronGeometry(.055, 0), skin, [-.11, 1.045, .23]);
+  add(new THREE.IcosahedronGeometry(.055, 0), skin, [-.07, 1.07, .6]);
+
+  // face
+  const dark = mat(0x17120f), white = mat(0xe8e0d0), vest = mat(0x56603f), strap = mat(0x363d28), tan = mat(0xa8895c);
+  for (const ex of [-.072, .012]) {
+    box([.036, .02, .012], white, [ex, 1.268, .232]);
+    box([.014, .018, .012], dark, [ex, 1.268, .24]);
+    box([.048, .012, .014], dark, [ex, 1.29, .234]);
+  }
+  add(new THREE.ConeGeometry(.022, .055, 4), skin, [-.03, 1.235, .25]).rotation.x = 1.9;
+  box([.06, .014, .018], dark, [-.03, 1.198, .237]);
+  box([.11, .05, .05], dark, [-.03, 1.163, .2]);
+  box([.025, .05, .035], skin, [-.158, 1.25, .11]);
+  box([.025, .05, .035], skin, [.098, 1.25, .11]);
+  // shemagh: collar, red checks, tail down the back
+  const collar = add(new THREE.TorusGeometry(.105, .05, 5, 9), white, [-.02, 1.15, .11]);
+  collar.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * Math.PI * 2;
+    box([.03, .03, .03], scarf, [-.02 + Math.cos(a) * .15, 1.155, .11 + Math.sin(a) * .15]).rotation.y = -a;
+  }
+  // vest and backpack, leaning with the torso
+  const torso = new THREE.Group();
+  torso.position.set(0, .815, .04); torso.rotation.x = .185; g.add(torso);
+  const on = (size, m, pos) => torso.add(box(size, m, pos));
+  on([.34, .3, .06], vest, [0, -.01, .185]);
+  on([.34, .3, .06], vest, [0, -.01, -.185]);
+  for (const sx of [-.185, .185]) on([.04, .09, .34], strap, [sx, -.1, 0]);
+  for (const sx of [-.11, .11]) on([.07, .035, .4], strap, [sx, .2, 0]);
+  for (const px of [-.105, 0, .105]) {
+    on([.085, .12, .055], strap, [px, -.085, .235]);
+    on([.089, .03, .06], vest, [px, -.025, .237]);
+    on([.018, .018, .01], tan, [px, -.035, .272]);
+  }
+  on([.1, .07, .035], strap, [.09, .09, .228]);
+  on([.28, .3, .13], tan, [0, -.02, -.28]);
+  on([.2, .14, .05], strap, [0, -.08, -.36]);
+  const roll = add(new THREE.CylinderGeometry(.055, .055, .32, 8), vest, [0, .17, -.28]);
+  roll.rotation.z = Math.PI / 2; torso.add(roll);
+  on([.1, .22, .025], scarf, [-.02, .19, -.222]);
+  // belt, side pouch, leg holster
+  add(new THREE.CylinderGeometry(.19, .19, .055, 9), dark, [0, .63, .01]).scale.z = .75;
+  box([.06, .045, .02], steel, [0, .63, .158]);
+  box([.07, .11, .1], strap, [-.2, .57, .02]);
+  box([.05, .17, .09], dark, [.245, .52, .14]).rotation.x = 1.2;
+  // knee pads, boot soles, laces
+  box([.13, .13, .055], dark, [.17, .575, .49]).rotation.x = -.15;
+  box([.14, .11, .055], dark, [-.16, .08, .22]);
+  box([.155, .028, .29], dark, [.18, .014, .47]);
+  for (let i = 0; i < 3; i++) box([.09, .012, .018], tan, [.18, .121, .45 + i * .045]);
+  // gloves with fingers, rifle sling
+  for (let i = 0; i < 3; i++) {
+    box([.075, .018, .022], skin, [-.082, 1.064 - i * .024, .262]);
+    box([.022, .05, .02], skin, [-.125, 1.1, .575 + i * .028]);
+  }
+  box([.1, .06, .07], dark, [-.085, 1.052, .605]);
+  box([.085, .075, .06], dark, [-.115, 1.045, .22]);
+  limb([-.125, 1.02, -.06], [-.13, .88, .3], .012, .012, tan);
+  limb([-.13, .88, .3], [-.12, 1.09, .76], .012, .012, tan);
+
+  g.add(buildRifle());
+  g.traverse(o => { o.castShadow = o.receiveShadow = true; });
+  return g;
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe8b877);
+const camera = new THREE.PerspectiveCamera(35, 1, .1, 50);
+camera.position.set(2.6, 1.7, 2.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, .75, .3);
+
+scene.add(new THREE.HemisphereLight(0xfff1dd, 0x6a4a3a, 1.6));
+const sun = new THREE.DirectionalLight(0xffd29a, 2.2);
+sun.position.set(3, 4, 2); sun.castShadow = true; scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 32), mat(0xbfa27d));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+scene.add(buildSniper());
+
+const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+window.view = { THREE, renderer, scene, camera, controls, buildRifle };
+</script>
+</body>
+</html>
